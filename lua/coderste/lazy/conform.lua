@@ -7,7 +7,8 @@ return {{
             typescript = {"prettier"},
             typescriptreact = {"prettier"},
             javascript = {"prettier"},
-            javascriptreact = {"prettier"}
+            javascriptreact = {"prettier"},
+            python = {"ruff_format", "ruff_fix"}
         },
         format_on_save = {
             timeout_ms = 2500,
@@ -19,8 +20,8 @@ return {{
                     url = "https://github.com/laravel/pint",
                     description = "Laravel Pint is an opinionated PHP code style fixer for minimalists. Pint is built on top of PHP-CS-Fixer and makes it simple to ensure that your code style stays clean and consistent."
                 },
-                command = "pint",
-                args = {"$FILENAME", "--config", "pint.json"} -- Optional: if you have a custom Pint config
+                command = "./vendor/bin/pint",
+                args = {"$FILENAME"}
             },
             terraform_fmt = {
                 meta = {
@@ -37,7 +38,7 @@ return {{
 
         -- Optional: Set up format-on-save
         vim.api.nvim_create_autocmd("BufWritePre", {
-            pattern = "*.php,*.tf,*.tsx,*.ts,*.js,*.jsx",
+            pattern = "*.php,*.tf,*.tsx,*.ts,*.js,*.jsx,*.py",
             callback = function(args)
                 require("conform").format({
                     bufnr = args.buf,
