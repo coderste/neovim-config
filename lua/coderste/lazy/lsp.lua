@@ -16,7 +16,7 @@ return {
         require("mason").setup()
         require("mason-lspconfig").setup({
             ensure_installed = { "lua_ls", "gopls", -- "phpactor",
-                "intelephense", "pyright", "ts_ls", "terraformls" },
+                "intelephense", "pyright", "ts_ls", "terraformls", "marksman" },
             handlers = {
                 function(server_name) -- default handler (optional)
                     require("lspconfig")[server_name].setup {
