@@ -7,8 +7,7 @@ return {{
             typescript = {"prettier"},
             typescriptreact = {"prettier"},
             javascript = {"prettier"},
-            javascriptreact = {"prettier"},
-            python = {"ruff_format", "ruff_fix"}
+            javascriptreact = {"prettier"}
         },
         format_on_save = {
             timeout_ms = 2500,

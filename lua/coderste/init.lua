@@ -8,6 +8,10 @@ local Coderste = augroup('Coderste', {})
 local autocmd = vim.api.nvim_create_autocmd
 local yank_group = augroup('HighlightYank', {})
 
+vim.g.netrw_liststyle = 3    -- tree view
+vim.g.netrw_browse_split = 4 -- open in previous window
+vim.g.netrw_winsize = 25     -- 25% width
+
 vim.g.netrw_list_hide = '\\.DS_Store$,\\.git/$'
 
 autocmd('TextYankPost', {
