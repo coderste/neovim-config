@@ -1,81 +1,116 @@
-local secrets = require("coderste.secrets")
+local function python_interpreter(root)
+    if root then
+        for _, env_dir in ipairs({ ".venv", "venv" }) do
+            local interpreter = vim.fs.joinpath(root, env_dir, "bin", "python")
+            if vim.fn.executable(interpreter) == 1 then
+                return interpreter
+            end
+        end
+    end
+end
 
 return {
     "neovim/nvim-lspconfig",
-    dependencies = { "williamboman/mason.nvim", "williamboman/mason-lspconfig.nvim", "hrsh7th/cmp-nvim-lsp",
-        "hrsh7th/cmp-buffer", "hrsh7th/cmp-path", "hrsh7th/cmp-cmdline", "hrsh7th/nvim-cmp",
-        "L3MON4D3/LuaSnip", "saadparwaiz1/cmp_luasnip", "j-hui/fidget.nvim" },
+    dependencies = {
+        "mason-org/mason.nvim", "mason-org/mason-lspconfig.nvim",
+        "hrsh7th/cmp-nvim-lsp", "hrsh7th/cmp-buffer", "hrsh7th/cmp-path",
+        "hrsh7th/cmp-cmdline", "hrsh7th/nvim-cmp", "L3MON4D3/LuaSnip",
+        "saadparwaiz1/cmp_luasnip", "j-hui/fidget.nvim",
+    },
 
     config = function()
-        local cmp = require('cmp')
-        local cmp_lsp = require("cmp_nvim_lsp")
-        local capabilities = vim.tbl_deep_extend("force", {}, vim.lsp.protocol.make_client_capabilities(),
-            cmp_lsp.default_capabilities())
-
+        local cmp = require("cmp")
         require("fidget").setup({})
         require("mason").setup()
-        require("mason-lspconfig").setup({
-            ensure_installed = { "lua_ls", "gopls", -- "phpactor",
-                "intelephense", "pyright", "ts_ls", "terraformls", "marksman" },
-            handlers = {
-                function(server_name) -- default handler (optional)
-                    require("lspconfig")[server_name].setup {
-                        capabilities = capabilities
-                    }
-                end,
+        vim.lsp.config("*", { capabilities = require("cmp_nvim_lsp").default_capabilities() })
 
-                -- ["phpactor"] = function()
-                --     require("lspconfig").phpactor.setup {
-                --         capabilities = capabilities,
-                --         init_options = {
-                --             ["language_server_phpstan.enabled"] = false,
-                --             ["language_server_psalm.enabled"] = false,
-                --         }
-                --     }
-                -- end,
+        local has_secrets, secrets = pcall(require, "coderste.secrets")
+        vim.lsp.config("intelephense", {
+            root_markers = { "composer.json", ".git" },
+            init_options = { licenceKey = has_secrets and secrets.intelephense_license_key or nil },
+        })
 
-                ["intelephense"] = function()
-                    require("lspconfig").intelephense.setup {
-                        capabilities = capabilities,
-                        settings = {
-                            intelephense = {
-                                licenceKey = secrets.intelephense_license_key,
-                                stubs = { "apache", "bcmath", "bz2", "calendar", "com_dotnet", "Core", "curl", "date",
-                                    "dba", "dom", "enchant", "fileinfo", "filter", "ftp", "gd", "gettext", "hash",
-                                    "iconv", "imap", "intl", "json", "ldap", "libxml", "mbstring", "mcrypt",
-                                    "mysql", "mysqli", "password", "pcntl", "pcre", "PDO", "pdo_mysql", "Phar",
-                                    "readline", "recode", "Reflection", "regex", "session", "SimpleXML", "soap",
-                                    "sockets", "sodium", "SPL", "standard", "superglobals", "sysvmsg", "sysvsem",
-                                    "sysvshm", "tidy", "tokenizer", "xml", "xdebug", "xmlreader", "xmlrpc",
-                                    "xmlwriter", "xsl", "Zend OPcache", "zip", "zlib", "laravel", "phpstan", "pint" },
-                                environment = {
-                                    includePaths = { vim.fn.getcwd() .. '/vendor/laravel/framework/src' }
-                                },
-                                files = {
-                                    maxSize = 5000000
-                                }
-                            }
-                        }
-                    }
-                end,
+        vim.lsp.config("lua_ls", {
+            settings = {
+                Lua = {
+                    runtime = { version = "LuaJIT" },
+                    diagnostics = { globals = { "bit", "vim", "it", "describe", "before_each", "after_each" } },
+                },
+            },
+        })
 
-                ["lua_ls"] = function()
-                    local lspconfig = require("lspconfig")
-                    lspconfig.lua_ls.setup {
-                        capabilities = capabilities,
-                        settings = {
-                            Lua = {
-                                runtime = {
-                                    version = "LuaJIT"
-                                },
-                                diagnostics = {
-                                    globals = { "bit", "vim", "it", "describe", "before_each", "after_each" }
-                                },
-                            }
-                        }
-                    }
+        vim.lsp.config("pyright", {
+            root_markers = {
+                { "pyrightconfig.json", "pyproject.toml", "setup.py", "setup.cfg", "requirements.txt", "Pipfile", "uv.lock" },
+                ".git",
+            },
+            before_init = function(_, config)
+                local interpreter = python_interpreter(config.root_dir)
+                if interpreter then
+                    config.settings = vim.tbl_deep_extend("force", config.settings or {}, {
+                        python = { pythonPath = interpreter },
+                    })
                 end
-            }
+            end,
+        })
+
+        local ruff_root = require("coderste.ruff").root
+        vim.lsp.config("ruff", {
+            root_dir = function(bufnr, on_dir)
+                local root = ruff_root(bufnr)
+                if root then
+                    on_dir(root)
+                end
+            end,
+        })
+        if vim.fn.executable("ruff") == 1 then
+            vim.lsp.enable("ruff")
+        end
+
+        local data = vim.fn.stdpath("data")
+        local vue_tools = vim.fs.joinpath(data, "vue-language-tools", "node_modules")
+        local vue_command = vim.fs.joinpath(vue_tools, ".bin", "vue-language-server")
+        if vim.fn.executable(vue_command) == 1 then
+            vim.lsp.config("ts_ls", {
+                filetypes = { "javascript", "javascriptreact", "typescript", "typescriptreact", "vue" },
+                init_options = {
+                    plugins = {
+                        {
+                            name = "@vue/typescript-plugin",
+                            location = vim.fs.joinpath(vue_tools, "@vue", "language-server"),
+                            languages = { "vue" },
+                        },
+                    },
+                },
+            })
+            vim.lsp.config("vue_ls", { cmd = { vue_command, "--stdio" } })
+            vim.lsp.enable("vue_ls")
+        end
+
+        local laravel_command = vim.fn.exepath("laravel-lsp")
+        if laravel_command == "" then
+            laravel_command = vim.fs.joinpath(data, "laravel-lsp", "vendor", "bin", "laravel-lsp")
+        end
+        if vim.fn.executable(laravel_command) == 1 then
+            vim.lsp.config("laravel_lsp", {
+                cmd = function(dispatchers, config)
+                    return vim.lsp.rpc.start({ laravel_command }, dispatchers, { cwd = config.root_dir })
+                end,
+                filetypes = { "php", "blade" },
+                workspace_required = true,
+                root_markers = { "artisan" },
+                init_options = { pestGenerateDocBlocks = false },
+            })
+            vim.lsp.enable("laravel_lsp")
+        end
+
+        local servers = {
+            "intelephense", "pyright", "ts_ls", "eslint", "tailwindcss", "yamlls", "docker_language_server",
+            "gopls", "terraformls", "lua_ls", "marksman",
+        }
+        require("mason-lspconfig").setup({
+            ensure_installed = servers,
+            automatic_enable = servers,
         })
 
         local cmp_select = {

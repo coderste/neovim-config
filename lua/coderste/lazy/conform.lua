@@ -1,60 +1,44 @@
-return {{
-    'stevearc/conform.nvim',
+return {
+    "stevearc/conform.nvim",
     opts = {
         formatters_by_ft = {
-            php = {"pint"},
-            terraform = {"terraform_fmt"},
-            typescript = {"prettier"},
-            typescriptreact = {"prettier"},
-            javascript = {"prettier"},
-            javascriptreact = {"prettier"}
+            php = { "pint" },
+            python = { "ruff_format" },
+            terraform = { "terraform_fmt" },
+            typescript = { "prettier" },
+            typescriptreact = { "prettier" },
+            javascript = { "prettier" },
+            javascriptreact = { "prettier" },
         },
-        format_on_save = {
-            timeout_ms = 2500,
-            lsp_fallback = true
-        },
+        format_on_save = function(bufnr)
+            local filetype = vim.bo[bufnr].filetype
+            local lsp_format = (filetype == "php" or filetype == "python") and "never" or "fallback"
+            return { timeout_ms = 2500, lsp_format = lsp_format }
+        end,
         formatters = {
             pint = {
-                meta = {
-                    url = "https://github.com/laravel/pint",
-                    description = "Laravel Pint is an opinionated PHP code style fixer for minimalists. Pint is built on top of PHP-CS-Fixer and makes it simple to ensure that your code style stays clean and consistent."
-                },
-                command = "./vendor/bin/pint",
-                args = {"$FILENAME"}
+                cwd = function(_, ctx)
+                    return vim.fs.root(ctx.filename, "composer.json")
+                end,
+                condition = function(_, ctx)
+                    local root = vim.fs.root(ctx.filename, "composer.json")
+                    return root and vim.fn.executable(vim.fs.joinpath(root, "vendor", "bin", "pint")) == 1
+                end,
             },
-            terraform_fmt = {
-                meta = {
-                    url = "https://www.terraform.io/docs/cli/commands/fmt.html",
-                    description = "The terraform fmt command is used to rewrite Terraform configuration files to a canonical format and style."
-                },
-                command = "terraform",
-                args = {"fmt", "-"}
-            }
-        }
+            ruff_format = {
+                condition = function(_, ctx)
+                    return require("coderste.ruff").root(ctx.filename) ~= nil
+                end,
+            },
+        },
     },
-    config = function(_, opts)
-        require("conform").setup(opts)
-
-        -- Optional: Set up format-on-save
-        vim.api.nvim_create_autocmd("BufWritePre", {
-            pattern = "*.php,*.tf,*.tsx,*.ts,*.js,*.jsx,*.py",
-            callback = function(args)
-                require("conform").format({
-                    bufnr = args.buf,
-                    async = true
-                })
-            end
-        })
-
-        -- Set up keymap for manual formatting
-        vim.keymap.set("n", "<leader>fmt", function()
-            require("conform").format({
-                lsp_fallback = true,
-                async = true,
-                timeout_ms = 2500
-            })
-        end, {
-            desc = "Format file"
-        })
-    end
-}}
+    keys = {
+        {
+            "<leader>fmt",
+            function()
+                require("conform").format({ async = true, lsp_format = "fallback" })
+            end,
+            desc = "Format file",
+        },
+    },
+}

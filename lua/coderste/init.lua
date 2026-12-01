@@ -25,6 +25,30 @@ autocmd('TextYankPost', {
     end
 })
 
+vim.filetype.add({
+    filename = {
+        ["compose.yaml"] = "yaml.docker-compose",
+        ["compose.yml"] = "yaml.docker-compose",
+        ["docker-compose.yaml"] = "yaml.docker-compose",
+        ["docker-compose.yml"] = "yaml.docker-compose",
+    },
+    pattern = {
+        [".*/docker%-compose%.[^/]+%.ya?ml"] = "yaml.docker-compose",
+        [".*/compose%.[^/]+%.ya?ml"] = "yaml.docker-compose",
+    },
+})
+
+-- Refresh clean buffers after a terminal agent edits files on disk.
+vim.opt.autoread = true
+autocmd({ "FocusGained", "BufEnter" }, {
+    group = Coderste,
+    callback = vim.schedule_wrap(function()
+        if vim.fn.getcmdwintype() == "" and vim.bo.buftype == "" then
+            vim.cmd.checktime()
+        end
+    end),
+})
+
 autocmd('LspAttach', {
     group = Coderste,
     callback = function(e)
