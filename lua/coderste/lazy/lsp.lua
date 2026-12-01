@@ -106,7 +106,7 @@ return {
 
         local servers = {
             "intelephense", "pyright", "ts_ls", "eslint", "tailwindcss", "yamlls", "docker_language_server",
-            "gopls", "terraformls", "lua_ls", "marksman",
+            "gopls", "rust_analyzer", "terraformls", "lua_ls", "marksman",
         }
         require("mason-lspconfig").setup({
             ensure_installed = servers,
