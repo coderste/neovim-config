@@ -10,6 +10,7 @@ local yank_group = augroup('HighlightYank', {})
 
 vim.g.netrw_liststyle = 3    -- tree view
 vim.g.netrw_browse_split = 4 -- open in previous window
+vim.g.netrw_preview = 1     -- open a vertical split if netrw is the only window
 vim.g.netrw_winsize = 25     -- 25% width
 
 vim.g.netrw_list_hide = '\\.DS_Store$,\\.git/$'
@@ -123,6 +124,5 @@ end, {
     desc = "Clean and pretty-print escaped JSON log output"
 })
 
-vim.g.netrw_browse_split = 0
 vim.g.netrw_banner = 0
 vim.g.netrw_winsize = 25

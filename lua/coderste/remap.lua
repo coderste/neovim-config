@@ -1,5 +1,39 @@
 vim.g.mapleader = " "
-vim.keymap.set("n", "<leader>q", ":Lexplore<CR>")
+vim.keymap.set("n", "<leader>q", function()
+    local editor = vim.api.nvim_get_current_win()
+    local explorer
+
+    if vim.bo.filetype == "netrw" then
+        explorer = editor
+        editor = vim.fn.win_getid(vim.fn.winnr("l"))
+    else
+        for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+            if vim.bo[vim.api.nvim_win_get_buf(win)].filetype == "netrw" then
+                explorer = win
+                break
+            end
+        end
+    end
+
+    local close_editor = editor ~= explorer and vim.bo[vim.api.nvim_win_get_buf(editor)].buftype == ""
+    if close_editor then
+        vim.api.nvim_win_call(editor, function()
+            vim.cmd.update()
+        end)
+    end
+
+    if not explorer then
+        vim.cmd.Lexplore()
+        explorer = vim.api.nvim_get_current_win()
+    end
+
+    if vim.bo[vim.api.nvim_win_get_buf(explorer)].filetype == "netrw" then
+        vim.api.nvim_set_current_win(explorer)
+        if close_editor then
+            vim.api.nvim_win_close(editor, false)
+        end
+    end
+end, { desc = "Save and close editor, then focus Explorer" })
 
 vim.keymap.set("v", "J", ":m '>+1<CR>gv=gv")
 vim.keymap.set("v", "K", ":m '<-2<CR>gv=gv")
