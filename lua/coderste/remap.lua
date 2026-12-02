@@ -1,4 +1,28 @@
 vim.g.mapleader = " "
+vim.api.nvim_create_autocmd("FileType", {
+    group = vim.api.nvim_create_augroup("NetrwMappings", { clear = true }),
+    pattern = "netrw",
+    callback = function(event)
+        vim.keymap.set("n", "<CR>", function()
+            local explorer = vim.api.nvim_get_current_win()
+            vim.cmd.normal({ args = { vim.keycode("<Plug>NetrwLocalBrowseCheck") } })
+
+            if vim.api.nvim_get_current_win() ~= explorer
+                and vim.bo.filetype ~= "netrw"
+                and vim.api.nvim_win_is_valid(explorer)
+                and vim.bo[vim.api.nvim_win_get_buf(explorer)].filetype == "netrw"
+            then
+                vim.api.nvim_win_close(explorer, false)
+            end
+        end, {
+            buffer = event.buf,
+            desc = "Open file and close Explorer",
+            nowait = true,
+            silent = true,
+        })
+    end,
+})
+
 vim.keymap.set("n", "<leader>q", function()
     local editor = vim.api.nvim_get_current_win()
     local explorer

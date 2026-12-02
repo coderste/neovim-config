@@ -15,6 +15,60 @@ vim.g.netrw_winsize = 25     -- 25% width
 
 vim.g.netrw_list_hide = '\\.DS_Store$,\\.git/$'
 
+local netrw_icons = vim.api.nvim_create_namespace("netrw-icons")
+local netrw_icon_events = augroup("NetrwIcons", { clear = true })
+local tree_indent = vim.regex([[^\%([|│] \)*]])
+
+local function draw_netrw_icons(buf)
+    if not vim.api.nvim_buf_is_loaded(buf) or vim.bo[buf].filetype ~= "netrw" then
+        return
+    end
+
+    vim.api.nvim_buf_clear_namespace(buf, netrw_icons, 0, -1)
+    local style = vim.b[buf].netrw_liststyle or vim.g.netrw_liststyle
+    if style ~= 0 and style ~= 3 then
+        return
+    end
+
+    local devicons = require("nvim-web-devicons")
+    for row, line in ipairs(vim.api.nvim_buf_get_lines(buf, 0, -1, false)) do
+        local _, tree_width = tree_indent:match_str(line)
+        local indent = style == 3 and tree_width or 0
+        local name = line:sub(indent + 1)
+        if name ~= "" and line:sub(1, 2) ~= '" ' then
+            local icon, highlight
+            if name:sub(-1) == "/" then
+                icon, highlight = "", "Directory"
+            else
+                name = name:gsub("[*@]$", "")
+                icon, highlight = devicons.get_icon(name, nil, { default = true })
+            end
+            vim.api.nvim_buf_set_extmark(buf, netrw_icons, row - 1, indent, {
+                virt_text = {{ icon .. " ", highlight }},
+                virt_text_pos = "inline",
+            })
+        end
+    end
+end
+
+autocmd("FileType", {
+    group = netrw_icon_events,
+    pattern = "netrw",
+    callback = function(event)
+        -- Netrw can set the filetype before it finishes writing the listing.
+        vim.schedule(function()
+            draw_netrw_icons(event.buf)
+        end)
+    end,
+})
+
+autocmd({ "BufWinEnter", "TextChanged" }, {
+    group = netrw_icon_events,
+    callback = function(event)
+        draw_netrw_icons(event.buf)
+    end,
+})
+
 autocmd('TextYankPost', {
     group = yank_group,
     pattern = '*',

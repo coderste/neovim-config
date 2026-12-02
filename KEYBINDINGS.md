@@ -9,6 +9,7 @@
 | Quick Open by filename | `Space p f` opens Telescope’s file finder. `Ctrl+p` searches files listed by Git in the current repo. |
 | Search across files as you type | `Space p g` opens Telescope’s live grep. |
 | Search across files for a specific string | `Space p s` prompts for a string. `Space p w s` searches the word under the cursor. `Space p W s` uses the whole whitespace-delimited token. |
+| Open from the Explorer | `Enter` expands or collapses a folder, or opens a file and closes the Explorer. |
 | Save and return to the Explorer | `Space q` saves the file, closes its split, and focuses netrw. With netrw focused, it acts on the editor to the right. Use `:Lexplore` to toggle the Explorer. |
 | Find an open editor | `Space p b` searches your buffers. A buffer is the closest equivalent to an open editor. |
 | Cycle through buffers | `Tab` or `Space b n` for next. `Shift+Tab` or `Space b p` for previous. |
